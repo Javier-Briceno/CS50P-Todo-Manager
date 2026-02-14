@@ -1,3 +1,186 @@
+# Markdown Aufgabenverwaltung
+
+> Ein Kommandozeilen-Aufgabenmanager, der Aufgaben im Markdown-Format mit regex-basierter Analyse und pytest-Testabdeckung speichert.
+
+**Abschlussprojekt für Harvards CS50P** | [📹 Video-Demo](https://youtu.be/ElDv_rf2Aog)
+
+---
+
+## 🎯 Überblick
+
+Ein Python-CLI-Tool, das Aufgaben in einer einzelnen `todo.md`-Datei unter Verwendung strukturierter Markdown-Syntax verwaltet. Entwickelt zum Üben von Datei-I/O, regulären Ausdrücken, objektorientiertem Design und umfassenden Tests.
+
+**Hauptmerkmale:**
+- Aufgaben mit Regex-Mustern parsen und validieren
+- Aufgaben hinzufügen, auflisten, abschließen und nach Fälligkeitsdatum filtern
+- Persistente Speicherung in menschenlesbarem Markdown
+- 100% pytest-Testabdeckung
+
+---
+
+## 🛠️ Technologien
+
+- **Python 3.x** - Kernsprache
+- **Reguläre Ausdrücke** - Mustererkennung und Parsing
+- **pytest** - Unit-Test-Framework
+- **Datei-I/O** - Persistente Aufgabenspeicherung
+- **OOP** - Saubere klassenbasierte Architektur
+
+---
+
+## 📋 Aufgabenformat
+
+Jede Aufgabe folgt einem strikten Markdown-Format:
+
+```markdown
+- [ ] Write CS50P final project @school #python #cs50 !2025-08-15
+- [x] Complete task example @work #coding !2025-08-01
+```
+
+**Syntax:**
+- `- [ ]` / `- [x]` → Aufgabenstatus (unvollständig/vollständig)
+- `@context` → Optionaler Kontext (einer pro Aufgabe)
+- `#tag` → Optionale Tags (mehrere erlaubt, automatisch kleingeschrieben)
+- `!YYYY-MM-DD` → Optionales Fälligkeitsdatum (ISO-Format)
+
+---
+
+## 🚀 Verwendung
+
+### Installation
+
+```bash
+pip install -r requirements.txt
+```
+
+### Befehle
+
+**Aufgabe hinzufügen:**
+```bash
+python project.py add "Write documentation" '@work' '#docs' '!2025-12-31'
+```
+
+**Alle Aufgaben auflisten:**
+```bash
+python project.py list
+# Ausgabe:
+# 0: - [ ] Write documentation @work #docs !2025-12-31
+```
+
+**Aufgabe als erledigt markieren:**
+```bash
+python project.py done 0
+# Ausgabe:
+# Marked as done: - [x] Write documentation @work #docs !2025-12-31
+```
+
+**Agenda anzeigen (Aufgaben, die heute oder früher fällig sind):**
+```bash
+python project.py agenda
+python project.py agenda 2025-08-15  # Benutzerdefiniertes Datum
+```
+
+---
+
+## 🧪 Testen
+
+Vollständige Test-Suite ausführen:
+
+```bash
+pytest -q
+```
+
+**Testabdeckung umfasst:**
+- Aufgaben-Parsing (gültige/ungültige Formate)
+- Datei-I/O-Operationen
+- Datumsfilterungslogik
+- CLI-Befehlsverarbeitung
+- Grenzfälle und Fehlerszenarien
+
+---
+
+## 🏗️ Architektur
+
+**Klare Trennung der Zuständigkeiten:**
+
+```python
+class Task:
+    @classmethod
+    def from_line(cls, line: str) -> "Task"  # Parse Markdown → Task-Objekt
+    
+    def to_line(self) -> str                 # Task-Objekt → Markdown
+    
+    def is_due_on_or_before(self, target_date: date) -> bool
+```
+
+**Reine Funktionen für das Parsing:**
+- `parse_task_line()` - Regex-basierte Textanalyse
+- `format_task_dict()` - Dictionary → Markdown-Konvertierung
+- `read_all_tasks()`, `write_tasks()` - Dateioperationen
+
+**Regex-Muster:**
+- `STATUS_PATTERN` - Entspricht `- [ ]` oder `- [x]`
+- `DUE_PATTERN` - Extrahiert `!YYYY-MM-DD`
+- `TAG_PATTERN` - Erfasst `#tag`
+- `CONTEXT_PATTERN` - Erfasst `@context`
+
+---
+
+## 📂 Projektstruktur
+
+```
+project.py         # Hauptprogramm (338 Zeilen)
+test_project.py    # Pytest-Test-Suite
+todo.md            # Aufgabenspeicher (zur Laufzeit erstellt)
+requirements.txt   # Abhängigkeiten (pytest)
+README.md          # Dokumentation
+```
+
+---
+
+## 💡 Design-Entscheidungen
+
+1. **Markdown-Speicherung** → Menschenlesbar, versionskontrollfreundlich
+2. **Regex-Parsing** → Robuste, wartbare Mustererkennung
+3. **Klassenbasiertes Design** → Gekapselte Logik, einfaches Testen
+4. **Reine Funktionen** → Testbare, vorhersagbare Transformationen
+5. **Minimales CLI** → Einfaches Argument-Parsing, fokussierter Umfang
+
+---
+
+## 🔧 Bekannte Einschränkungen
+
+- Shell-spezifische Anführungszeichen erforderlich für Sonderzeichen (`@`, `#`, `!`)
+- Datumsangaben müssen im gültigen ISO-Format `YYYY-MM-DD` sein
+- Ein Kontext und ein Fälligkeitsdatum pro Aufgabe
+- Tags werden automatisch dedupliziert und kleingeschrieben
+
+---
+
+## 🚧 Zukünftige Erweiterungen
+
+- [ ] Natürlichsprachige Datumsanalyse ("morgen", "nächster Montag")
+- [ ] Sortierung nach Fälligkeitsdatum oder Tag
+- [ ] Filtern nach Kontext/Tag in CLI
+- [ ] Farbige Ausgabe für Status und Prioritäten
+- [ ] Unterstützung wiederkehrender Aufgaben
+
+---
+
+## 📄 Lizenz
+
+Bildungsprojekt - Erstellt als Abschlussaufgabe für CS50P
+
+---
+
+**Autor:** Javier Briceno  
+**Kurs:** Harvard CS50's Introduction to Programming with Python  
+**GitHub:** [@Javier-Briceno](https://github.com/Javier-Briceno)
+
+---
+---
+---
+
 # Markdown To-Do Manager
 
 > A command-line task manager that stores tasks in Markdown format with regex-based parsing and pytest test coverage.
