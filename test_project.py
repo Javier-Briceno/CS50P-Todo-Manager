@@ -1,18 +1,17 @@
-import os
-import io
-import sys
-import pytest
 from datetime import date
+
+import pytest
 
 from project import (
     Task,
-    parse_task_line,
-    format_task_dict,
     add_task,
-    complete_task,
     agenda,
+    complete_task,
+    format_task_dict,
+    parse_task_line,
     read_all_tasks,
 )
+
 
 # 1) Parsing — Happy path
 def test_parse_task_line():
@@ -34,7 +33,9 @@ def test_parse_task_line():
 def test_format_task_dict(line):
     # format(parse(line)) == expected_line
     # NOTE: last case normalizes duplicate tags; compute expected from dict to avoid false failures.
-    expected = format_task_dict(parse_task_line(line))
+    parsed = parse_task_line(line)
+    assert parsed["done"] == line.startswith("- [x]")
+    expected = format_task_dict(parsed)
     assert format_task_dict(parse_task_line(line)) == expected
 
 # 3) Agenda filter — only incomplete & due <= target
@@ -55,7 +56,10 @@ def test_agenda(tmp_path):
 def test_add_task(tmp_path):
     path = tmp_path / "todo.md"
     assert not path.exists()
-    t = add_task(str(path), title="  Write   CS50P   final   project  ", context="School", tags=["Python", "python"], due="2025-08-15")
+    t = add_task(
+        str(path), title="  Write   CS50P   final   project  ", context="School",
+        tags=["Python", "python"], due="2025-08-15"
+    )
     assert path.exists()
     # One line written
     contents = path.read_text(encoding="utf-8").strip().splitlines()
