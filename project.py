@@ -1,7 +1,7 @@
+import os
 import re
 import sys
 from datetime import date
-import os
 
 STATUS_PATTERN = re.compile(r"^-\s\[(?P<mark>[ xX])\]\s+(?P<rest>.*)$")
 DUE_PATTERN = re.compile(r"\s+!(?P<due>\d{4}-\d{2}-\d{2})\s*$")
@@ -26,7 +26,7 @@ class Task():
         self.context = context
         self.tags = [] if tags is None else tags
         self.due = due
-    
+
     """
     Parses a line of text to create a Task object
     Task is quoted so Python treats it as a forward reference
@@ -37,10 +37,10 @@ class Task():
         data = parse_task_line(line)
         # Take the parsed dict, unpack its keys/values as arguments, and return a new instance of the current class.
         return cls(**data)
-    
+
     def to_line(self) -> str:
         return format_task_dict(self.to_dict())
-    
+
     def is_due_on_or_before(self, target_date: date) -> bool:
         # if it has not due date, then not "due" at all
         if self.due is None:
@@ -49,7 +49,7 @@ class Task():
         due_date: date = date.fromisoformat(self.due)
         # compare dates
         return due_date <= target_date
-    
+
     def to_dict(self) -> dict:
         return {
             "done": self.done,
@@ -58,9 +58,9 @@ class Task():
             "tags": self.tags,
             "due": self.due
         }
-        
+
 # PURE FUNCTIONS
-# parsing helper        
+# parsing helper
 def parse_task_line(line: str) -> dict:
     """
     Parses a line of text to extract task attributes.
@@ -75,10 +75,12 @@ def parse_task_line(line: str) -> dict:
     mark: str = m.group("mark")
     rest: str = m.group("rest").strip()
     done: bool = (mark.lower() == 'x')
-    
+
     # initialize in case they are not present in the task
-    due: str = None; tags: list = []; context: str = None
-    
+    due: str = None
+    tags: list = []
+    context: str = None
+
     while True:
         # parse due status
         if m := DUE_PATTERN.search(rest):
@@ -115,19 +117,21 @@ def parse_task_line(line: str) -> dict:
         try:
             date.fromisoformat(due)
         except ValueError:
-            raise ValueError("Invalid date format, expected YYYY-MM-DD")
-        
+            raise ValueError("Invalid date format, expected YYYY-MM-DD") from None
+
     return {"done": done, "title": title, "context": context, "tags": tags, "due": due}
 
 # formatting helper
 def format_task_dict(task_dict: dict) -> str:
     # basic task structure: status + title
     parts: list = ['- [x]' if task_dict['done'] else '- [ ]', task_dict['title']]
-    if task_dict['context']: parts.append(f"@{task_dict['context']}")
+    if task_dict['context']:
+        parts.append(f"@{task_dict['context']}")
     if task_dict['tags']:
         for tag in task_dict['tags']:
             parts.append(f"#{tag}")
-    if task_dict['due']: parts.append(f"!{task_dict['due']}")
+    if task_dict['due']:
+        parts.append(f"!{task_dict['due']}")
     # join every element with whitespace and return
     return " ".join(parts)
 
@@ -161,9 +165,9 @@ def read_all_tasks(path: str) -> list[Task]:
     if not os.path.exists(path):
         #raise FileNotFoundError(f"{path} not found")
         return []
-    
+
     tasks = []
-    
+
     # encoding handles non‑ASCII reliably
     # mode='r' is default
     with open(path, encoding="utf-8") as file:
@@ -179,12 +183,12 @@ def read_all_tasks(path: str) -> list[Task]:
             except ValueError as e:
                 raise ValueError(f"{path}:{index}: invalid task line: {stripped}") from e
     return tasks
-    
+
 def append_task(path: str, task: Task) -> None:
     # mode append, if not found will be created
     with open(path, mode='a', encoding='utf-8') as file:
         file.write(task.to_line() + "\n")
-    
+
 def write_tasks(path: str, tasks: list[Task]) -> None:
     # this opens the file in write mode, creates it if doesn't exist
     # overwrites existing file
@@ -212,13 +216,13 @@ def add_task(path: str, title: str, context: str = None, tags: list = None, due:
         # normalizing tags
         normalized.append(tag.strip().lower())
     tags = unique_preserving_order(normalized)
-    
+
     if due:
         try:
             date.fromisoformat(due)
         except ValueError as e:
             raise ValueError("Invalid date") from e
-    
+
     task = Task(done=False, title=title, context=context, tags=tags, due=due)
     append_task(path, task)
     return task
@@ -244,14 +248,14 @@ def agenda(path: str, target_date: date) -> list[Task]:
             filtered_tasks.append(task)
     filtered_tasks.sort(key=lambda t: date.fromisoformat(t.due))
     return filtered_tasks
-    
+
 def main():
     argv = sys.argv[1:]
     if not argv:
         print_usage_and_exit(2)
-    
+
     cmd = argv[0]
-    
+
     if cmd == "add":
         # expect: add "<text>" [@context] [#tag ...] [!YYYY-MM-DD]
         # parse argv[1:] to extract: title, context, tags[], due
@@ -265,34 +269,37 @@ def main():
         context = None
         tags = []
         due = None
-        
+
         for token in args:
             if token.startswith("@"):
                 # check if nothing has been assigned to context yet
                 if context is not None:
                     raise ValueError("Only one @context allowed")
-                if token == "@": print_usage_and_exit(2, "Context cannot be empty")
+                if token == "@":
+                    print_usage_and_exit(2, "Context cannot be empty")
                 context = token[1:] # strip the '@'
             elif token.startswith("#"):
-                if token == "#": print_usage_and_exit(2, "Tag cannot be empty")
+                if token == "#":
+                    print_usage_and_exit(2, "Tag cannot be empty")
                 tags.append(token[1:]) # strip the '#'
             elif token.startswith("!"):
                 # check if nothing has been assigned to due yet
                 if due is not None:
                     raise ValueError("Only one !due allowed")
-                if token == "!": print_usage_and_exit(2, "Due date cannot be empty")
+                if token == "!":
+                    print_usage_and_exit(2, "Due date cannot be empty")
                 due = token[1:] # strip the '!'
             else:
                 # part of the title
                 title_parts.append(token)
-        
+
         title = " ".join(title_parts)
         if not title:
             print_usage_and_exit(2, "Title required")
         t = add_task(PATH_FILE, title, context, tags, due)
         print("Task added: ", t.to_line())
         sys.exit(0)
-        
+
     elif cmd == "list":
         items = list_tasks(PATH_FILE)
         if not items:
@@ -301,7 +308,7 @@ def main():
         for i, task in items:
             print(f"{i}: {task.to_line()}")
         sys.exit(0)
-    
+
     elif cmd == "done":
         if len(argv) < 2:
             print_usage_and_exit(2, "done requires an index")
@@ -312,7 +319,7 @@ def main():
         t = complete_task(PATH_FILE, index)
         print(f"Marked as done: {t.to_line()}")
         sys.exit(0)
-    
+
     elif cmd == "agenda":
         target = argv[1] if len(argv) > 1 else date.today().isoformat()
         try:
@@ -327,12 +334,11 @@ def main():
             for t in tasks:
                 print(t.to_line())
         sys.exit(0)
-        
+
     else:
         print_usage_and_exit(2)
-    
+
 if __name__ == "__main__":
     main()
-        
-        
-    
+
+
